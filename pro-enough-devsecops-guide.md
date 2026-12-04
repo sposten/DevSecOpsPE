@@ -1053,7 +1053,7 @@ Also set `persist-credentials: false` on `actions/checkout` unless a later step 
 
 #### 3. Know Your Dangerous Triggers
 - **`pull_request`** runs code from the PR. For PRs from forks it gets a read-only token and no secrets. This is the safe default for testing contributions.
-- **`pull_request_target`** runs in the context of the *base* repository, with secrets and a write-capable token. If such a workflow checks out and runs the PR's code, any stranger can open a PR that steals your secrets: the classic **"pwn request."** GitHub has steadily fenced this in: since late 2025 the workflow always comes from the default branch, `actions/checkout` v7 refuses to check out fork PR code under this trigger unless you explicitly opt in, and since **December 2, 2026** `pull_request_target` is **blocked by default in public repositories** unless an Actions policy allows it. Treat any workflow that needs it as security-critical code.
+- **`pull_request_target`** runs in the context of the *base* repository, with secrets and a write-capable token. If such a workflow checks out and runs the PR's code, any stranger can open a PR that steals your secrets: the classic **"pwn request."** GitHub has steadily fenced this in: since late 2025 the workflow always comes from the default branch, since July 2026 `actions/checkout` (v4 through v7) refuses to check out fork PR code under this trigger unless you explicitly opt in, and since **December 2, 2026** `pull_request_target` is **blocked by default in public repositories** unless an Actions policy allows it. Treat any workflow that needs it as security-critical code.
 - **`workflow_run`** has similar risks when it consumes artifacts from untrusted runs.
 
 #### 4. Avoid Script Injection
@@ -2450,4 +2450,4 @@ You will ship a vulnerable dependency someday. You'll probably push a secret som
 
 ---
 
-*© 2026 Sam Posten, ProEnough LLC. This guide is free to read, print, share, and adapt under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0): credit "Sam Posten, ProEnough LLC (proenough.com)" and share any adapted versions under the same license. Source: [github.com/sposten/DevSecOpsPE](https://github.com/sposten/DevSecOpsPE).*
+*© 2026 Sam Posten, ProEnough LLC. This guide is free to read, print, share, and adapt under the [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0): credit "Sam Posten, ProEnough LLC (proenough.com)" and share any adapted versions under the same license. Latest edition: [proenough.com/guides](https://proenough.com/guides/).*
