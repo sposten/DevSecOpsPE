@@ -737,18 +737,61 @@ semgrep scan --config p/default          # a curated set of community rules from
 semgrep scan --config p/owasp-top-ten --config p/javascript --error   # --error: exit non-zero on findings (for CI)
 ```
 
-A custom rule your team can own, saved as `rules/no-exec.yaml`:
+A custom rule your team can own, saved as `rules/no-exec.yaml` (covering both ES module `import` and CommonJS `require`, plus `execSync`):
 ```yaml
 rules:
   - id: no-child-process-exec
     languages: [javascript, typescript]
     severity: ERROR
     message: >-
-      exec() runs a shell, so user input can become a command.
-      Use execFile() with an argument array instead (Section 7).
+      exec() and execSync() run a shell, so user input can become a command.
+      Use execFile() / execFileSync() with an argument array instead (Section 7).
     pattern-either:
       - pattern: require('child_process').exec(...)
       - pattern: require('node:child_process').exec(...)
+      - pattern: require('child_process').execSync(...)
+      - pattern: require('node:child_process').execSync(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  import { ..., $FN, ... } from 'node:child_process'
+                  ...
+              - pattern-inside: |
+                  import { ..., $FN, ... } from 'child_process'
+                  ...
+              - pattern-inside: |
+                  const { ..., $FN, ... } = require('node:child_process')
+                  ...
+              - pattern-inside: |
+                  const { ..., $FN, ... } = require('child_process')
+                  ...
+          - metavariable-regex:
+              metavariable: $FN
+              regex: ^(exec|execSync)$
+          - pattern: $FN(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  import $CP from 'node:child_process'
+                  ...
+              - pattern-inside: |
+                  import $CP from 'child_process'
+                  ...
+              - pattern-inside: |
+                  import * as $CP from 'node:child_process'
+                  ...
+              - pattern-inside: |
+                  import * as $CP from 'child_process'
+                  ...
+              - pattern-inside: |
+                  const $CP = require('node:child_process')
+                  ...
+              - pattern-inside: |
+                  const $CP = require('child_process')
+                  ...
+          - pattern-either:
+              - pattern: $CP.exec(...)
+              - pattern: $CP.execSync(...)
 ```
 ```bash
 semgrep scan --config rules/ .
@@ -774,7 +817,7 @@ The easiest path: **Settings → Advanced Security → CodeQL analysis → Set u
 
 Plenty of teams run both: Semgrep for fast feedback and custom rules, CodeQL for depth.
 
-> **Try It Yourself (5 mins):** Save the `no-exec.yaml` rule above, then make a file `bad.js` containing `require('child_process').exec('ls ' + process.argv[2]);` and run `semgrep scan --config no-exec.yaml bad.js`. Change it to `execFile('ls', [process.argv[2]])` and run again.
+> **Try It Yourself (5 mins):** Save the `no-exec.yaml` rule above, then make a file `bad.mjs` containing `import { exec } from 'node:child_process'; exec('ls ' + process.argv[2]);` and run `semgrep scan --config no-exec.yaml bad.mjs`. Change it to `import { execFile } from 'node:child_process'; execFile('ls', ['--', process.argv[2]]);` and run again.
 
 ---
 
@@ -1535,10 +1578,10 @@ Now go back to the ruleset from Step 2 and add `secrets`, `sast` and `sca` as re
 
     app.js
    ❯❯❱ rules.no-child-process-exec
-          exec() runs a shell, so user input can become a command. Use execFile()
-          with an argument array instead (Section 7).
+          exec() and execSync() run a shell, so user input can become a command.
+          Use execFile() / execFileSync() with an argument array instead (Section 7).
 
-           12┆ require('child_process').exec(`convert ${file} out.png`);
+           12┆ exec(`convert ${file} out.png`);
 ```
 
 **When a check is wrong:** don't delete the job. Use the tool's targeted suppression with a reason, reviewed in the PR: `// nosemgrep: rules.no-child-process-exec -- input is a fixed constant`, an entry in `osv-scanner.toml` with an `ignoreUntil` date and reason, or a TruffleHog exclusion for a fixture path.
