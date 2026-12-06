@@ -1130,16 +1130,25 @@ package main
 
 import rego.v1
 
+# Check both regular containers and initContainers so nothing slips past as root
+all_containers contains c if {
+	some c in input.spec.template.spec.containers
+}
+
+all_containers contains c if {
+	some c in object.get(input.spec.template.spec, "initContainers", [])
+}
+
 deny contains msg if {
 	input.kind == "Deployment"
-	some c in input.spec.template.spec.containers
+	some c in all_containers
 	not c.securityContext.runAsNonRoot
 	msg := sprintf("container %q must set securityContext.runAsNonRoot: true", [c.name])
 }
 
 deny contains msg if {
 	input.kind == "Deployment"
-	some c in input.spec.template.spec.containers
+	some c in all_containers
 	not startswith(c.image, "ghcr.io/example-org/")
 	msg := sprintf("container %q uses image %q from an unapproved registry", [c.name, c.image])
 }
@@ -1160,6 +1169,10 @@ metadata:
   name: require-run-as-non-root
 spec:
   validationActions: [Deny]
+  autogen:
+    podControllers:
+      # Opt in so bad Deployments/Jobs are rejected at apply time, not silently at Pod creation
+      controllers: [deployments, daemonsets, statefulsets, jobs]
   matchConstraints:
     resourceRules:
       - apiGroups: [""]
@@ -1167,9 +1180,9 @@ spec:
         operations: [CREATE, UPDATE]
         resources: [pods]
   validations:
-    - message: "Every container must set securityContext.runAsNonRoot: true."
+    - message: "Every container and initContainer must set securityContext.runAsNonRoot: true."
       expression: >-
-        object.spec.containers.all(c,
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
           has(c.securityContext) && has(c.securityContext.runAsNonRoot) &&
           c.securityContext.runAsNonRoot == true)
 ```
