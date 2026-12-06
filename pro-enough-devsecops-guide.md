@@ -1770,6 +1770,12 @@ cosign verify ghcr.io/example-org/tiny-notes@$DIGEST \
         with:
           persist-credentials: false
 
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Verify signature (signed by OUR release workflow on main?)
@@ -1782,7 +1788,11 @@ cosign verify ghcr.io/example-org/tiny-notes@$DIGEST \
       - name: Verify build provenance
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify "oci://${IMAGE}@${DIGEST}" --repo "${REPO}"
+        run: |
+          gh attestation verify "oci://${IMAGE}@${DIGEST}" \
+            --repo "${REPO}" \
+            --signer-workflow "${REPO}/.github/workflows/release.yml" \
+            --source-ref "refs/heads/main"
 
       - name: Log in to AWS with OIDC (no stored keys)
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
