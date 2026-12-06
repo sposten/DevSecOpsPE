@@ -19,6 +19,14 @@ A friendly, hands-on, zero-gatekeeping introduction to DevSecOps for students an
 7. **Appendix B:** A–Z Glossary of every term and tool in the guide.
 8. **Appendix C:** Where to Learn More (books, docs, courses, communities and hands-on labs).
 
+## Read It Online
+
+The latest edition of this guide, and the rest of the series, is free at **[proenough.com/guides](https://proenough.com/guides/)**.
+
+## Suggest a Change
+
+Corrections and improvements are welcome. [Open an issue](../../issues/new/choose) to flag a mistake, or send a pull request that edits `pro-enough-devsecops-guide.md` (the HTML and PDF are rebuilt after merging). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the details.
+
 ## Build
 
 ```bash
