@@ -297,9 +297,13 @@ import { execFile } from 'node:child_process';
 // WRONG: exec() runs a shell, so "file.png; rm -rf ~" does something terrible
 exec(`convert ${userFile} out.png`);
 
-// RIGHT: execFile() passes arguments as a list, with no shell in between
+// RIGHT: validate the filename against an allow-list AND use execFile() with no shell
+if (!/^[a-zA-Z0-9_-]+\.png$/.test(userFile)) {
+  throw new Error('Invalid filename');
+}
 execFile('convert', [userFile, 'out.png']);
 ```
+*(Note: `execFile()` prevents **shell** injection, not **argument injection** or path traversal—if untrusted input starts with `-` or `../`, the target CLI can still treat it as a flag or read other paths. Always validate inputs against an allow-list, and pass `'--'` before positional arguments for POSIX tools that support it.)*
 
 **Cross-site scripting (XSS):** use a templating framework that escapes output by default (React, Vue, Svelte, server-side engines with auto-escaping), and treat any "raw HTML" escape hatch (`dangerouslySetInnerHTML`, `v-html`, `innerHTML`) as a code-review red flag.
 
