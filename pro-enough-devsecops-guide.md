@@ -1867,7 +1867,7 @@ falcosidekick:
     - falco-slack-secret          # mounted read-only at /etc/falcosidekick/secrets/falco-slack-secret
   outputs:
     slack:
-      secret_endpoint_file: /etc/falcosidekick/secrets/falco-slack-secret/webhookurl
+      secret_endpoint_file: /etc/falcosidekick/secrets/falco-slack-secret/webhook-path
 customRules:
   tiny-notes_rules.yaml: |-
     # paste the rule from tiny-notes_rules.yaml here
@@ -1877,7 +1877,7 @@ customRules:
 # avoid passing secrets on the command line via helm --set (which stores them in Helm values)
 kubectl create namespace falco --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n falco create secret generic falco-slack-secret \
-  --from-file=webhookurl=/path/to/slack-webhook-url.txt
+  --from-file=webhook-path=/path/to/slack-webhook-path.txt   # holds only the path: /services/T.../B.../...
 
 helm repo add falcosecurity https://falcosecurity.github.io/charts
 helm repo update
