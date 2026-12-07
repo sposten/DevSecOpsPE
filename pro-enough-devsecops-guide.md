@@ -1949,19 +1949,28 @@ tiny-notes is distroless and runs one process, `node`. **Anything else** running
 Install Falco on a Kubernetes cluster with Helm, adding the rule and **Falcosidekick**, which forwards alerts to Slack, PagerDuty, a webhook, and dozens of other outputs:
 
 ```yaml
-# falco-values.yaml (no secrets in this file)
+# falco-values.yaml (no secrets in this file; references a Kubernetes Secret instead)
 falcosidekick:
   enabled: true
+  secrets:
+    - falco-slack-secret          # mounted read-only at /etc/falcosidekick/secrets/falco-slack-secret
+  outputs:
+    slack:
+      secret_endpoint_file: /etc/falcosidekick/secrets/falco-slack-secret/webhook-path
 customRules:
   tiny-notes_rules.yaml: |-
     # paste the rule from tiny-notes_rules.yaml here
 ```
 ```bash
+# Create the Secret from your secrets manager (or sync it with External Secrets Operator)—
+# avoid passing secrets on the command line via helm --set (which stores them in Helm values)
+kubectl create namespace falco --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n falco create secret generic falco-slack-secret \
+  --from-file=webhook-path=/path/to/slack-webhook-path.txt   # holds only the path: /services/T.../B.../...
+
 helm repo add falcosecurity https://falcosecurity.github.io/charts
 helm repo update
-helm install falco falcosecurity/falco -n falco --create-namespace \
-  -f falco-values.yaml \
-  --set falcosidekick.config.slack.webhookurl="$SLACK_WEBHOOK_URL"   # from your secrets manager
+helm install falco falcosecurity/falco -n falco -f falco-values.yaml
 ```
 
 **What you'll see:** if someone manages to run any binary inside a tiny-notes container, a CRITICAL message lands in your channel within seconds, naming the process, its command line, and the container. Falco's default rules also fire for things like a terminal shell in any container, which is often the very first thing an intruder does.
