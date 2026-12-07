@@ -1414,7 +1414,7 @@ A real app would have authentication and a database; we're keeping it tiny so th
 ```yaml
 # Install once per clone:  pipx install pre-commit && pre-commit install
 # Run on everything:        pre-commit run --all-files
-# Update pinned versions:   pre-commit autoupdate
+# Pin/update to full SHAs:  pre-commit autoupdate --freeze
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -1441,9 +1441,11 @@ Also add the `.gitignore` from Section 9 (plus `node_modules/`) and a `.env.exam
 
 ```bash
 pipx install pre-commit        # or: brew install pre-commit
+pre-commit autoupdate --freeze # replaces mutable rev: tags with full commit SHAs (# frozen: vX.Y.Z)
 pre-commit install             # adds the hook to .git/hooks/pre-commit
 pre-commit run --all-files     # first run downloads the tools; later runs take seconds
 ```
+*(Just like GitHub Actions in Section 21, `pre-commit` hooks run third-party code—here on your own laptop, with access to your SSH keys and `.env` files. Freezing `rev:` to commit SHAs with `--freeze` protects against moved tags while keeping the `# frozen: vX.Y.Z` comment readable.)*
 
 **What you'll see** when someone tries to commit a token:
 ```text
