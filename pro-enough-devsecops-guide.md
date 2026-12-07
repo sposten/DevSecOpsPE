@@ -512,10 +512,19 @@ flowchart TD
 **3. Clean up.** Now it's worth removing the secret from history so it doesn't keep triggering scanners or get found later:
 ```bash
 # git-filter-repo is the modern, recommended tool (install: pip install git-filter-repo or brew install git-filter-repo)
+# Always run it on a fresh clone (it refuses to run on an existing working copy without --force)
+git clone --mirror https://github.com/example-org/tiny-notes.git tiny-notes-clean.git
+cd tiny-notes-clean.git
+
 # Replace the literal secret everywhere in history with a placeholder:
-echo 'ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234==>REMOVED_SECRET' > /tmp/replacements.txt
+printf '%s\n' 'ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234==>REMOVED_SECRET' > /tmp/replacements.txt
 git filter-repo --replace-text /tmp/replacements.txt
+rm -f /tmp/replacements.txt
+
+# git-filter-repo removes 'origin' by design so you inspect before pushing; re-add it, then push:
+git remote add origin https://github.com/example-org/tiny-notes.git
 git push --force --all     # coordinate with your team first: everyone must re-clone
+git push --force --tags    # tags can otherwise keep old commits reachable
 ```
 Rewriting history is disruptive and doesn't reach copies you don't control, which is exactly why step 1 comes first. On GitHub, cached views of old commits can linger; GitHub Support can help purge them for sensitive cases.
 
