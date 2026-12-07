@@ -566,8 +566,14 @@ Good for a handful of values. Hard to rotate at scale, and anyone who can edit w
 Sometimes config really belongs with the code: Kubernetes manifests, Terraform variables, Helm values. **SOPS** (Secrets OPerationS) encrypts just the *values* in YAML, JSON, `.env` or INI files, leaving keys readable, so diffs still make sense. It can encrypt with **age** keys, PGP, or cloud KMS keys.
 
 ```bash
+mkdir -p ~/.config/sops/age
 age-keygen -o ~/.config/sops/age/keys.txt         # make a personal age key (keep this file private!)
-# Note the "public key: age1..." line it prints, then:
+chmod 600 ~/.config/sops/age/keys.txt
+# On macOS, SOPS defaults to ~/Library/Application Support/sops/age/keys.txt;
+# exporting SOPS_AGE_KEY_FILE makes the same path work on both macOS and Linux:
+export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
+
+# Note the "public key: age1..." line age-keygen printed, then:
 sops encrypt --age age1EXAMPLEPUBLICKEYxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \
      secrets.yaml > secrets.enc.yaml
 sops decrypt secrets.enc.yaml                     # needs the private key
@@ -619,7 +625,7 @@ Nothing long-lived is stored in GitHub, nothing to rotate, nothing to leak. The 
 
 Google Cloud (Workload Identity Federation), Azure (federated credentials), HashiCorp Vault, and package registries like npm and PyPI ("trusted publishing") all support the same pattern. We wire it up for real in Section 29.
 
-> **Try It Yourself (5 mins):** Install SOPS and age (`brew install sops age`, or your Linux package manager), then run the four commands above on a throwaway `secrets.yaml` containing `password: hunter2`, using the public key `age-keygen` printed. Open the encrypted file and notice that the key name `password` is still readable while the value is not. Delete the files when done.
+> **Try It Yourself (5 mins):** Install SOPS and age (`brew install sops age`, or your Linux package manager), then run the commands above on a throwaway `secrets.yaml` containing `password: hunter2`, using the public key `age-keygen` printed. Open the encrypted file and notice that the key name `password` is still readable while the value is not. Delete the files when done.
 
 ---
 
