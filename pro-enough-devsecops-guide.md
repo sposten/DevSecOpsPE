@@ -1361,11 +1361,13 @@ createApp().listen(port, () => {
 ```javascript
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { createApp } from '../app.js';
 
 test('creates a note and rejects bad input', async (t) => {
-  const server = createApp().listen(0);
-  t.after(() => server.close());
+  const server = createApp().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const ok = await fetch(`${base}/notes`, {
